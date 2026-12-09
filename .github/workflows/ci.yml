@@ -46,6 +46,24 @@ jobs:
           ln -s contract-builder/spec spec
       - name: Verify CORE-001 dependency sync
         run: bun run check:core001:sync
+      # At the d44f585 pin the engine's pipeline suites run the released PAP verifier
+      # rather than a checkout (ODR-PAP-007 §6.5), and the release tarball is
+      # deliberately never fetched at test time. `bun test` at the root discovers the
+      # materialized engine's tests, so fetch the pinned release the same way
+      # contract-builder's CI does, verifying it against the release's SHA256SUMS.
+      - name: Fetch the pinned PAP verifier release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/pap-verifier-release"
+          mkdir -p "$DEST"
+          gh release download pap-v0.1.0 --repo agent-federation/pap-verifier \
+            --pattern "agent-federation-pap-verifier-0.1.0.tgz" \
+            --pattern "SHA256SUMS" --dir "$DEST"
+          cd "$DEST"
+          sha256sum --check SHA256SUMS
+          echo "PAP_VERIFIER_TARBALL=$DEST/agent-federation-pap-verifier-0.1.0.tgz" >> "$GITHUB_ENV"
       - name: Check formatting
         run: bun run format:check
       - name: Lint
