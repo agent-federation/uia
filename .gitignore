@@ -12,3 +12,10 @@ contract-builder
 # Runtime resolution of engine-owned imports in profiles/core001 (`../../spec/lib/...`):
 # tsc resolves them through tsconfig rootDirs; bun needs the same view at the repo root.
 /spec
+
+# Bun's test runner collects `*.test.ts` anywhere below the working directory, so a
+# consumer that checks this repository out as a pinned dependency also ran the spec
+# suites of this repository's own dependencies (yaml, and the js-yaml suites behind
+# @actions/core) and failed on packages it never installs. Nothing under tests/
+# changes.
+**/node_modules/**/*.test.ts
