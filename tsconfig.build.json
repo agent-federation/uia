@@ -5,7 +5,13 @@
     "outDir": "build",
     "rootDir": "src",
     "declaration": true,
-    "declarationMap": true
+    "declarationMap": false,
+    // The library under src/ imports nothing outside this repository and does not
+    // use the ambient Bun or Node type packages, so the exported output compiles
+    // with TypeScript's own lib alone. That keeps `bun run build` free of any
+    // install, which is what lets a consumer that pins this repository build it
+    // from a cached checkout.
+    "types": []
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "build", "tests"]
