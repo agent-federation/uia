@@ -286,7 +286,7 @@ interface ProfileReference {
     algorithm: "sha256";
     value: string;                     // 64 lowercase hex
   };
-  uri?: string;                        // подсказка; MUST NOT fetches
+  uri?: string;                        // подсказка; MUST NOT be fetched
 }
 
 interface IdentityVersionDescriptor {
@@ -308,7 +308,7 @@ interface IdentityVersionDescriptor {
 - В одной версии идентичности MUST быть ровно один источник профиля: либо `profile_ref`, либо
   экспериментальная ссылка `urn:agent-federation:profile:sha256:<hex>` в `declared_protocols`.
   Наличие обоих — ошибка валидации, а не приоритет одного из них.
-- Строгий JSON: консьюмер, не реализующий эту ревизию, MUST отклонить дескриптор с
+- Строгая валидация: консьюмер, не реализующий эту ревизию, MUST отклонить дескриптор с
   `profile_ref`, а не игнорировать поле. Молчаливое игнорирование изменило бы проекцию хеша и
   допустило бы расхождение между версиями.
 
@@ -783,7 +783,7 @@ urn:hash:sha256:4b227777d4dd1fc61c6f884f48641d02...
 
 - Claim `DESCRIPTOR_HASH_CONFIRMED` MUST быть привязан к версии проекции; консьюмер MUST NOT
   переиспользовать digest, вычисленный по другой версии проекции.
-- Дескриптор без `profile_ref` MAY хешироваться по `Projection v1`; дескриптор с `profile_ref`
+- Дескриптор без `profile_ref` MUST хешироваться по `Projection v1`; дескриптор с `profile_ref`
   MUST хешироваться по `Projection v2`.
 - Смена версии проекции требует новых known-answer векторов и фиксации в эталонном корпусе
   соответствия; старые векторы остаются действительными для дескрипторов без `profile_ref`.

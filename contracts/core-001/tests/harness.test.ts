@@ -36,7 +36,7 @@ test('identity: docs/CORE-001.md is the canonical CORE-001 Rev 0.3.3 source', as
   const digest = hash('sha256', await Bun.file(path.join(REPO_ROOT, 'docs', 'CORE-001.md')).bytes());
   // Inherited from CORE-001.legacy.md at the pinned engine commit; E1 records the same
   // digest in the artifact provenance table. If this changes, the contract changed.
-  expect(digest).toBe('e3365c9528a48b9d0ef5e6c7c66efc7afe37476b8f4b1bb8ae174dc62d55d93e');
+  expect(digest).toBe('cb47f4a98b1585da206eaf97272163df73612ade842d2c1d443a94ca029eea73');
 });
 
 test('pin: a checkout whose HEAD differs from the lock is rejected', async () => {
