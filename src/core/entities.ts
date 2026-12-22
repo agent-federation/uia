@@ -469,6 +469,8 @@ function validateIdentityVersionDescriptorWith(
     profileRef = result.value;
   }
 
+  // Only a v2 descriptor (one carrying `profile_ref`) can have two profile
+  // sources; a v1 descriptor has no `profile_ref` field to conflict with.
   if (profileRef !== undefined && protocols.value.some((protocol) => protocol.startsWith(LEGACY_PROFILE_URN_PREFIX))) {
     return invalid(
       '$.declared_protocols',
