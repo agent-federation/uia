@@ -3,7 +3,7 @@
   "project": {
     "id": "uia-core-001",
     "title": "Identity, mandates, lineage and local acceptance",
-    "revision": "0.3.3"
+    "revision": "0.4.0"
   },
   "profile": {
     "id": "core001",
@@ -49,7 +49,7 @@
       "path": "../../docs/CORE-001.md",
       "adapter": "markdown",
       "external": true,
-      "identity": { "document": "UIA-CORE-001", "revision": "0.3.3" }
+      "identity": { "document": "UIA-CORE-001", "revision": "0.4.0" }
     }
   ],
   "render": [

@@ -6,7 +6,7 @@
 | Поле | Значение |
 |---|---|
 | Документ | `UIA-CORE-001` — Идентичность участников, мандаты, граф происхождения и локальное признание |
-| Ревизия источника | `0.3.3` |
+| Ревизия источника | `0.4.0` |
 | Исходный файл | `CORE-001.md` |
 | Срез | `SLICE-CORE001-10` — §10.1–10.2. Temporal Reference Model: доверие к меткам времени и временная валидация |
 | Включает разделы | #10, #10.1, #10.2 |
@@ -16,7 +16,7 @@
 | Рендерер | `core001-markdown` `0.1.0` |
 | Версия движка | `0.1.0` |
 | Версия манифеста | `0.1` |
-| `inputDigest` | `sha256:1630974237333d2813a56a4b990296ee21198299c20815a7bcc000c1f21fea50` |
+| `inputDigest` | `sha256:1703ca01e35a23aa007466c6e2a87e04c559643d320b7d12bec87f1195184f4b` |
 | Терминов | 2 |
 | Положений | 5 (связывающих: 3) |
 | Векторов соответствия | 13 |
@@ -279,14 +279,14 @@
 
 | Сущность | Вид | Источник | Локатор | Привязка | Проверка (outcome) | Метод | Verifier | Версия источника | Digest источника | Время проверки |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `FRAG-10-TABLE-ASSERTED-AT` | fragment | `SRC-CORE001` | `SRC-CORE001#10/table/asserted_at` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.3.3)` | `sha256:f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1` | — |
-| `FRAG-10-TABLE-SIGNED-AT` | fragment | `SRC-CORE001` | `SRC-CORE001#10/table/signed_at` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.3.3)` | `sha256:f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1` | — |
-| `FRAG-10-P-NOT-INTERCHANGEABLE` | fragment | `SRC-CORE001` | `SRC-CORE001#10` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.3.3)` | `sha256:f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1` | — |
-| `FRAG-10.1-P2-TRUST-CONDITION` | fragment | `SRC-CORE001` | `SRC-CORE001#10.1` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.3.3)` | `sha256:f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1` | — |
-| `FRAG-10.1-P5-NO-GLOBAL-TIME` | fragment | `SRC-CORE001` | `SRC-CORE001#10.1` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.3.3)` | `sha256:f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1` | — |
-| `FRAG-10.2-P1-MOMENT-DEFINED` | fragment | `SRC-CORE001` | `SRC-CORE001#10.2` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.3.3)` | `sha256:f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1` | — |
-| `FRAG-10.2-P4-5-REVOCATION` | fragment | `SRC-CORE001` | `SRC-CORE001#10.2` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.3.3)` | `sha256:f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1` | — |
-| `DEC-TRUSTED-TIME` | decision | `SRC-CORE001` | `SRC-CORE001#15/5` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.3.3)` | `sha256:f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1` | — |
+| `FRAG-10-TABLE-ASSERTED-AT` | fragment | `SRC-CORE001` | `SRC-CORE001#10/table/asserted_at` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.4.0)` | `sha256:f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749` | — |
+| `FRAG-10-TABLE-SIGNED-AT` | fragment | `SRC-CORE001` | `SRC-CORE001#10/table/signed_at` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.4.0)` | `sha256:f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749` | — |
+| `FRAG-10-P-NOT-INTERCHANGEABLE` | fragment | `SRC-CORE001` | `SRC-CORE001#10` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.4.0)` | `sha256:f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749` | — |
+| `FRAG-10.1-P2-TRUST-CONDITION` | fragment | `SRC-CORE001` | `SRC-CORE001#10.1` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.4.0)` | `sha256:f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749` | — |
+| `FRAG-10.1-P5-NO-GLOBAL-TIME` | fragment | `SRC-CORE001` | `SRC-CORE001#10.1` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.4.0)` | `sha256:f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749` | — |
+| `FRAG-10.2-P1-MOMENT-DEFINED` | fragment | `SRC-CORE001` | `SRC-CORE001#10.2` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.4.0)` | `sha256:f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749` | — |
+| `FRAG-10.2-P4-5-REVOCATION` | fragment | `SRC-CORE001` | `SRC-CORE001#10.2` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.4.0)` | `sha256:f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749` | — |
+| `DEC-TRUSTED-TIME` | decision | `SRC-CORE001` | `SRC-CORE001#15/5` | структурная | verified (found) | `source-adapter:markdown/verifyQuote` | `core001/validator` | `UIA-CORE-001 (Rev 0.4.0)` | `sha256:f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749` | — |
 
 Время проверки (`checkedAt`) недоступно (`—`): сборка детерминирована и не использует доверенные часы, поэтому время не подставляется. Доверенное время — открытое решение `DEC-TRUSTED-TIME`.
 

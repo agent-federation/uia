@@ -10,7 +10,7 @@ The central idea is simple:
 
 **Identity is not authority. Provenance is not proof. Trust is not universal.**
 
-This repository (`federation-agents`) contains the TypeScript reference implementation of the first normative module, `UIA-CORE-001 Rev 0.3.3` (package `uia-core-001-refimpl`).
+This repository (`federation-agents`) contains the TypeScript reference implementation of the first normative module, `UIA-CORE-001 Rev 0.4.0` (package `uia-core-001-refimpl`).
 
 ## The problem
 

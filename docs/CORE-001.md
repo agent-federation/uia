@@ -1,10 +1,10 @@
-# UIA-CORE-001 (Rev 0.3.3)
+# UIA-CORE-001 (Rev 0.4.0)
 # Идентичность участников, мандаты, граф происхождения и локальное признание
 
 | Поле | Значение |
 |---|---|
 | Document ID | `UIA-CORE-001` |
-| Revision | `0.3.3` |
+| Revision | `0.4.0` |
 | Status | Candidate Draft Normative |
 | Normative Basis | `UIA-INVARIANTS-001 Rev 0.2` + `INV-ID-03` |
 | Scope | Participants, Identity Versions, Credentials, Lineage, Continuity Assessment, Local Acceptance |
@@ -27,6 +27,7 @@
 6. Семантику Local Acceptance и её жизненного цикла.
 7. Контракты временной валидации и неизменяемости исторических артефактов.
 8. Эталонный корпус тестирования соответствия.
+9. Формат ссылки на декларативный профиль участника (`profile_ref`).
 
 ### 0.1. Архитектурный принцип
 
@@ -266,6 +267,55 @@ interface IdentityVersionDescriptor {
 `OPAQUE_TAG` допускает только точное сопоставление, если локальная политика явно не определяет иной механизм.
 
 `CONTENT_HASH` не должен интерпретироваться как SemVer.
+
+### 3.2.1. ProfileReference
+
+`ProfileReference` связывает неизменяемую версию идентичности с декларацией участника
+(Participant Profile) по хешу канонического содержимого. Профиль остаётся декларацией: он не
+устанавливает идентичность, не содержит ключей, мандатов или полномочий, и `ProfileReference`
+не является Credential, trust signal или источником authority.
+
+```typescript
+interface ProfileReference {
+  media_type: "application/json";
+  canonicalization: "RFC8785-JCS";
+  hash: {
+    algorithm: "sha256";
+    value: string;                     // 64 lowercase hex
+  };
+}
+
+interface IdentityVersionDescriptor {
+  // ... поля §3.2 ...
+  profile_ref?: ProfileReference;
+}
+```
+
+Семантика:
+
+- `hash.value` — SHA-256 по каноническому представлению документа профиля в соответствии с
+  RFC 8785 (JCS); `canonicalization` фиксирует алгоритм, `media_type` — медиатип документа.
+- Значения `media_type` и `canonicalization` закрыты для этой ревизии: `application/json` и
+  `RFC8785-JCS`. Новое значение требует новой ревизии спецификации.
+- Профиль извлекается из `home_domain` участника по фиксированному пути
+  `/.well-known/agent-federation/profile.json`. Адрес не является частью версии идентичности:
+  поле `uri` в `profile_ref` не определено и MUST быть отклонено строгой валидацией.
+- `profile_ref` MUST NOT содержать ключи, идентификаторы участника, утверждения о полномочиях
+  или состояние признания.
+- В одной версии идентичности MUST быть ровно один источник профиля: либо `profile_ref`, либо
+  экспериментальная ссылка `urn:agent-federation:profile:sha256:<hex>` в `declared_protocols`.
+  Наличие обоих — ошибка валидации, а не приоритет одного из них.
+- Строгая валидация: консьюмер, не реализующий эту ревизию, MUST отклонить дескриптор с
+  `profile_ref`, а не игнорировать поле. Молчаливое игнорирование изменило бы проекцию хеша и
+  допустило бы расхождение между версиями.
+
+Миграция:
+
+- `urn:agent-federation:profile:sha256:<hex>` отображается в
+  `{ media_type: "application/json", canonicalization: "RFC8785-JCS",
+  hash: { algorithm: "sha256", value: "<hex>" } }`;
+- URN-алиас объявляется устаревшим с окном депрекации и удаляется в следующей major-ревизии;
+- канонизация и хеш самого документа профиля проверяются векторами `agent-federation/.github#78`.
 
 ## 3.3. RuntimeInstanceDescriptor
 
@@ -678,6 +728,7 @@ interface ContinuityAssuranceRequirement {
 - `public_credentials`;
 - `lineage`;
 - `published_at`.
+- `profile_ref` — если присутствует (§3.2.1).
 
 В хешируемый объект MUST NOT включаться:
 
@@ -689,6 +740,10 @@ interface ContinuityAssuranceRequirement {
 - последующие Assessment;
 - события Credential Revocation;
 - Local Acceptance.
+
+Если `profile_ref` присутствует, дескриптор MUST хешироваться по проекции, включающей это поле
+(§7.3). Применение восьмиполевой проекции предыдущей ревизии к такому дескриптору MUST NOT
+считаться подтверждением `DESCRIPTOR_HASH_CONFIRMED`.
 
 ## 7.2. Canonicalization Algorithm
 
@@ -710,6 +765,23 @@ urn:hash:sha256:4b227777d4dd1fc61c6f884f48641d02...
 ```
 
 Отзыв Credential или выпуск нового Assessment не изменяет хеш исходного дескриптора.
+
+## 7.3. Версионирование проекции дескриптора
+
+- **Projection v1** — восемь полей предыдущей ревизии (`id`, `participant_id`, `version_label`,
+  `version_scheme`, `declared_protocols`, `public_credentials`, `lineage`, `published_at`).
+- **Projection v2** — `Projection v1` плюс `profile_ref`, если поле присутствует.
+
+Правила:
+
+- Claim `DESCRIPTOR_HASH_CONFIRMED` MUST быть привязан к версии проекции; консьюмер MUST NOT
+  переиспользовать digest, вычисленный по другой версии проекции.
+- Дескриптор без `profile_ref` MUST хешироваться по `Projection v1`; дескриптор с `profile_ref`
+  MUST хешироваться по `Projection v2`. Digest одной проекции MUST NOT подтверждать дескриптор,
+  хешированный по другой.
+- Смена версии проекции требует новых known-answer векторов и фиксации в эталонном корпусе
+  соответствия; векторы `Projection v1` остаются действительными для дескрипторов без
+  `profile_ref`.
 
 ---
 
