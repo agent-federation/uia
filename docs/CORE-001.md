@@ -267,6 +267,61 @@ interface IdentityVersionDescriptor {
 
 `CONTENT_HASH` не должен интерпретироваться как SemVer.
 
+### 3.2.1. ProfileReference (предложение)
+
+> **Status: Proposed.** Не является частью `Rev 0.3.3`. Нормативное решение и миграция
+> обсуждаются в `agent-federation/uia#95`; до принятия это текст-предложение, а не требование
+> соответствия.
+
+`ProfileReference` связывает неизменяемую версию идентичности с декларацией участника
+(Participant Profile, `agent-federation/.github#78`) по хешу канонического содержимого.
+Профиль остаётся декларацией: он не устанавливает идентичность, не содержит ключей, мандатов
+или полномочий, и `ProfileReference` не является Credential.
+
+```typescript
+interface ProfileReference {
+  media_type: string;                  // "application/json"
+  canonicalization: "RFC8785-JCS";
+  hash: {
+    algorithm: "sha256";
+    value: string;                     // 64 lowercase hex
+  };
+  uri?: string;                        // подсказка; MUST NOT fetches
+}
+
+interface IdentityVersionDescriptor {
+  // ... поля Rev 0.3.3 ...
+  profile_ref?: ProfileReference;
+}
+```
+
+Семантика:
+
+- `hash.value` — SHA-256 по каноническому представлению документа профиля в соответствии с
+  RFC 8785 (JCS); `canonicalization` фиксирует алгоритм, `media_type` — медиатип документа.
+- Профиль извлекается из `home_domain` участника по фиксированному пути
+  `/.well-known/agent-federation/profile.json`. `uri`, если присутствует, является
+  человекочитаемой подсказкой и MUST NOT использоваться как источник байтов: авторитетным
+  является хеш, а не адрес.
+- `profile_ref` MUST NOT содержать ключи, идентификаторы участника, утверждения о полномочиях
+  или состояние признания.
+- В одной версии идентичности MUST быть ровно один источник профиля: либо `profile_ref`, либо
+  экспериментальная ссылка `urn:agent-federation:profile:sha256:<hex>` в `declared_protocols`.
+  Наличие обоих — ошибка валидации, а не приоритет одного из них.
+- Строгий JSON: консьюмер, не реализующий эту ревизию, MUST отклонить дескриптор с
+  `profile_ref`, а не игнорировать поле. Молчаливое игнорирование изменило бы проекцию хеша и
+  допустило бы расхождение между версиями.
+
+Миграция (в рамках принятия):
+
+- в переходный период консьюмеры MAY принимать обе формы, отображая
+  `urn:agent-federation:profile:sha256:<hex>` в
+  `{ media_type: "application/json", canonicalization: "RFC8785-JCS",
+  hash: { algorithm: "sha256", value: "<hex>" } }`;
+- URN-алиас удаляется в следующей major-ревизии с записанным окном устаревания;
+- тестовые векторы берутся из `agent-federation/.github#78` (minimal, it-start,
+  superagent-agent-federation): канонические байты, SHA-256 и URN.
+
 ## 3.3. RuntimeInstanceDescriptor
 
 ```typescript
@@ -678,6 +733,7 @@ interface ContinuityAssuranceRequirement {
 - `public_credentials`;
 - `lineage`;
 - `published_at`.
+- `profile_ref` — если присутствует (см. §3.2.1; предложение).
 
 В хешируемый объект MUST NOT включаться:
 
@@ -689,6 +745,10 @@ interface ContinuityAssuranceRequirement {
 - последующие Assessment;
 - события Credential Revocation;
 - Local Acceptance.
+
+Если `profile_ref` присутствует, дескриптор MUST хешироваться по проекции, включающей это поле
+(§7.3). Применение восьмиполевой проекции `Rev 0.3.3` к такому дескриптору MUST NOT считаться
+подтверждением `DESCRIPTOR_HASH_CONFIRMED`.
 
 ## 7.2. Canonicalization Algorithm
 
@@ -710,6 +770,23 @@ urn:hash:sha256:4b227777d4dd1fc61c6f884f48641d02...
 ```
 
 Отзыв Credential или выпуск нового Assessment не изменяет хеш исходного дескриптора.
+
+## 7.3. Версионирование проекции дескриптора (предложение)
+
+> **Status: Proposed.** Связано с §3.2.1 и `agent-federation/uia#95`.
+
+- **Projection v1** — восемь полей `Rev 0.3.3` (`id`, `participant_id`, `version_label`,
+  `version_scheme`, `declared_protocols`, `public_credentials`, `lineage`, `published_at`).
+- **Projection v2** — `Projection v1` плюс `profile_ref`, если поле присутствует.
+
+Правила:
+
+- Claim `DESCRIPTOR_HASH_CONFIRMED` MUST быть привязан к версии проекции; консьюмер MUST NOT
+  переиспользовать digest, вычисленный по другой версии проекции.
+- Дескриптор без `profile_ref` MAY хешироваться по `Projection v1`; дескриптор с `profile_ref`
+  MUST хешироваться по `Projection v2`.
+- Смена версии проекции требует новых known-answer векторов и фиксации в эталонном корпусе
+  соответствия; старые векторы остаются действительными для дескрипторов без `profile_ref`.
 
 ---
 
