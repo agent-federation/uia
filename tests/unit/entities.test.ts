@@ -3,6 +3,7 @@ import { isOk, isFailure, mechanismFailure, specFailure, CanonicalizationError }
 import {
   validateCredentialDescriptor,
   validateIdentityVersionDescriptor,
+  validateIdentityVersionDescriptorV1,
   validateLineageLink,
   validateParticipantRecord,
   validateRuntimeInstanceDescriptor,
@@ -25,6 +26,7 @@ import type {
   Result,
 } from '../../src/core/errors.js';
 import type { DeepReadonly } from '../../src/core/ownership.js';
+import type { IdentityVersionDescriptor } from '../../src/core/entities.js';
 
 // Type-level: UiaErrorCode is the exact 8-code union. We assert assignability by
 // constructing a value of each code (compile-time check via tsc).
@@ -231,6 +233,98 @@ describe('entity constructors', () => {
 function rawDescriptor(): Record<string, unknown> {
   return { ...descriptor({ id: 'iv-1', participant: 'participant-a' }) };
 }
+
+function rawProfileRef(): NonNullable<IdentityVersionDescriptor['profile_ref']> {
+  return {
+    media_type: 'application/json',
+    canonicalization: 'RFC8785-JCS',
+    hash: {
+      algorithm: 'sha256',
+      value: 'a'.repeat(64),
+    },
+  };
+}
+
+describe('profile_ref validation (§3.2.1)', () => {
+  test('accepts profile_ref with the closed vocabulary and owns a frozen copy', () => {
+    const raw = { ...rawDescriptor(), profile_ref: rawProfileRef() };
+    const result = validateIdentityVersionDescriptor(raw);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.profile_ref).toEqual(rawProfileRef());
+    expect(Object.isFrozen(result.value.profile_ref)).toBe(true);
+    expect(Object.isFrozen(result.value.profile_ref?.hash)).toBe(true);
+
+    (raw.profile_ref as unknown as Record<string, unknown>).media_type = 'text/plain';
+    expect(result.value.profile_ref?.media_type).toBe('application/json');
+  });
+
+  test('rejects uri and any other unknown field on profile_ref or its hash', () => {
+    expect(
+      validateIdentityVersionDescriptor({
+        ...rawDescriptor(),
+        profile_ref: { ...rawProfileRef(), uri: 'https://domain-a/profile.json' },
+      }).ok,
+    ).toBe(false);
+    expect(
+      validateIdentityVersionDescriptor({
+        ...rawDescriptor(),
+        profile_ref: { ...rawProfileRef(), extra: true },
+      }).ok,
+    ).toBe(false);
+    expect(
+      validateIdentityVersionDescriptor({
+        ...rawDescriptor(),
+        profile_ref: {
+          ...rawProfileRef(),
+          hash: { ...(rawProfileRef().hash as unknown as Record<string, unknown>), extra: true },
+        },
+      }).ok,
+    ).toBe(false);
+  });
+
+  test('rejects values outside the closed profile vocabulary and malformed hashes', () => {
+    const badProfileRefs: Record<string, unknown>[] = [
+      { ...rawProfileRef(), media_type: 'text/plain' },
+      { ...rawProfileRef(), canonicalization: 'NFD' },
+      { ...rawProfileRef(), hash: { algorithm: 'sha512', value: 'a'.repeat(64) } },
+      { ...rawProfileRef(), hash: { algorithm: 'sha256', value: 'A'.repeat(64) } },
+      { ...rawProfileRef(), hash: { algorithm: 'sha256', value: 'a'.repeat(63) } },
+      { ...rawProfileRef(), hash: { algorithm: 'sha256', value: 'g'.repeat(64) } },
+      { ...rawProfileRef(), hash: { algorithm: 'sha256', value: 42 } },
+      { ...rawProfileRef(), hash: null },
+    ];
+
+    for (const profileRef of badProfileRefs) {
+      expect(validateIdentityVersionDescriptor({ ...rawDescriptor(), profile_ref: profileRef }).ok).toBe(false);
+    }
+
+    expect(validateIdentityVersionDescriptor({ ...rawDescriptor(), profile_ref: null }).ok).toBe(false);
+    expect(validateIdentityVersionDescriptor({ ...rawDescriptor(), profile_ref: undefined }).ok).toBe(false);
+  });
+
+  test('the v1-only validation path rejects profile_ref as an unknown field', () => {
+    expect(validateIdentityVersionDescriptorV1({ ...rawDescriptor(), profile_ref: rawProfileRef() }).ok).toBe(false);
+    expect(validateIdentityVersionDescriptorV1(rawDescriptor()).ok).toBe(true);
+  });
+
+  test('rejects profile_ref together with the legacy profile URN', () => {
+    const both = {
+      ...rawDescriptor(),
+      declared_protocols: ['mcp', `urn:agent-federation:profile:sha256:${'a'.repeat(64)}`],
+      profile_ref: rawProfileRef(),
+    };
+
+    expect(validateIdentityVersionDescriptor(both).ok).toBe(false);
+    expect(
+      validateIdentityVersionDescriptor({
+        ...rawDescriptor(),
+        declared_protocols: [`urn:agent-federation:profile:sha256:${'a'.repeat(64)}`],
+      }).ok,
+    ).toBe(true);
+  });
+});
 
 describe('identifier discipline', () => {
   test('descriptor identifiers must be non-empty', () => {

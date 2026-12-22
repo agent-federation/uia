@@ -81,6 +81,20 @@ export interface LineageLink {
   continuity_proof_ref?: string;
 }
 
+export interface ProfileReferenceHash {
+  algorithm: 'sha256';
+
+  value: string;
+}
+
+export interface ProfileReference {
+  media_type: 'application/json';
+
+  canonicalization: 'RFC8785-JCS';
+
+  hash: ProfileReferenceHash;
+}
+
 export interface IdentityVersionDescriptor {
   id: IdentityVersionID;
   participant_id: ParticipantID;
@@ -95,9 +109,11 @@ export interface IdentityVersionDescriptor {
   lineage: LineageLink[];
 
   published_at: Timestamp;
+
+  profile_ref?: ProfileReference;
 }
 
-const DESCRIPTOR_FIELDS: readonly string[] = [
+const DESCRIPTOR_FIELDS_V1: readonly string[] = [
   'id',
   'participant_id',
   'version_label',
@@ -107,6 +123,8 @@ const DESCRIPTOR_FIELDS: readonly string[] = [
   'lineage',
   'published_at',
 ];
+
+const DESCRIPTOR_FIELDS: readonly string[] = [...DESCRIPTOR_FIELDS_V1, 'profile_ref'];
 
 const PARTICIPANT_FIELDS: readonly string[] = ['id', 'kind', 'home_domain', 'registered_at'];
 
@@ -136,6 +154,12 @@ const LINEAGE_FIELDS: readonly string[] = [
   'continuity_proof_ref',
 ];
 
+const PROFILE_REFERENCE_FIELDS: readonly string[] = ['media_type', 'canonicalization', 'hash'];
+
+const PROFILE_REFERENCE_HASH_FIELDS: readonly string[] = ['algorithm', 'value'];
+
+const LEGACY_PROFILE_URN_PREFIX = 'urn:agent-federation:profile:sha256:';
+
 export const VERSION_SCHEMES: readonly VersionScheme[] = ['SEMVER_2', 'CONTENT_HASH', 'OPAQUE_TAG'];
 
 const CREDENTIAL_USAGES: readonly CredentialUsage[] = ['AUTHENTICATION', 'SIGNING', 'ENCRYPTION'];
@@ -143,6 +167,14 @@ const CREDENTIAL_USAGES: readonly CredentialUsage[] = ['AUTHENTICATION', 'SIGNIN
 const LINEAGE_RELATIONS: readonly LineageRelationType[] = ['CONTINUATION', 'FORKED_FROM', 'MERGED_FROM'];
 
 const PARTICIPANT_KINDS: readonly ParticipantKind[] = ['HUMAN', 'AGENT', 'SERVICE', 'EXTERNAL_SYSTEM'];
+
+const PROFILE_MEDIA_TYPES: readonly ProfileReference['media_type'][] = ['application/json'];
+
+const PROFILE_CANONICALIZATIONS: readonly ProfileReference['canonicalization'][] = ['RFC8785-JCS'];
+
+const PROFILE_HASH_ALGORITHMS: readonly ProfileReferenceHash['algorithm'][] = ['sha256'];
+
+const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 type JsonObject = { readonly [key: string]: JsonValue };
 
@@ -235,6 +267,55 @@ function requireEnumArray<T extends string>(
     out.push(item.value);
   }
   return { ok: true, value: out };
+}
+
+function requireSha256Hex(value: JsonValue | undefined, path: string): Result<string> {
+  if (typeof value !== 'string' || !SHA256_HEX.test(value)) {
+    return invalid(path, 'expected 64 lowercase hex characters');
+  }
+  return { ok: true, value };
+}
+
+function validateProfileReference(value: JsonValue, path: string): Result<ProfileReference> {
+  const object = requireObject(value, path);
+  if (!object.ok) return object;
+
+  const known = rejectUnknownFields(object.value, PROFILE_REFERENCE_FIELDS, path);
+  if (!known.ok) return known;
+
+  const mediaType = requireEnum(object.value.media_type, PROFILE_MEDIA_TYPES, `${path}.media_type`);
+  if (!mediaType.ok) return mediaType;
+
+  const canonicalization = requireEnum(
+    object.value.canonicalization,
+    PROFILE_CANONICALIZATIONS,
+    `${path}.canonicalization`,
+  );
+  if (!canonicalization.ok) return canonicalization;
+
+  const hashObject = requireObject(object.value.hash, `${path}.hash`);
+  if (!hashObject.ok) return hashObject;
+
+  const hashKnown = rejectUnknownFields(hashObject.value, PROFILE_REFERENCE_HASH_FIELDS, `${path}.hash`);
+  if (!hashKnown.ok) return hashKnown;
+
+  const algorithm = requireEnum(hashObject.value.algorithm, PROFILE_HASH_ALGORITHMS, `${path}.hash.algorithm`);
+  if (!algorithm.ok) return algorithm;
+
+  const hashValue = requireSha256Hex(hashObject.value.value, `${path}.hash.value`);
+  if (!hashValue.ok) return hashValue;
+
+  return {
+    ok: true,
+    value: {
+      media_type: mediaType.value,
+      canonicalization: canonicalization.value,
+      hash: {
+        algorithm: algorithm.value,
+        value: hashValue.value,
+      },
+    },
+  };
 }
 
 function validateCredential(value: JsonValue, path: string): Result<CredentialDescriptor> {
@@ -344,22 +425,17 @@ function validateLineageList(value: JsonValue | undefined): Result<LineageLink[]
   return { ok: true, value: links };
 }
 
-/**
- * Validates an untrusted value as an IdentityVersionDescriptor and returns an
- * owned, deeply frozen copy. Rejects present-`undefined` properties (via strict
- * JSON validation) and unknown fields at every level.
- *
- * Deliberately does not enforce normative lineage semantics (cardinality,
- * relation constraints, version-label grammar): those belong to later tasks.
- */
-export function validateIdentityVersionDescriptor(value: unknown): Result<DeepReadonly<IdentityVersionDescriptor>> {
+function validateIdentityVersionDescriptorWith(
+  value: unknown,
+  allowProfileRef: boolean,
+): Result<DeepReadonly<IdentityVersionDescriptor>> {
   const json = validateJsonValue(value);
   if (!json.ok) return json;
 
   const object = requireObject(json.value, '$');
   if (!object.ok) return object;
 
-  const known = rejectUnknownFields(object.value, DESCRIPTOR_FIELDS, '$');
+  const known = rejectUnknownFields(object.value, allowProfileRef ? DESCRIPTOR_FIELDS : DESCRIPTOR_FIELDS_V1, '$');
   if (!known.ok) return known;
 
   const id = requireNonEmptyString(object.value.id, '$.id');
@@ -386,6 +462,20 @@ export function validateIdentityVersionDescriptor(value: unknown): Result<DeepRe
   const publishedAt = requireTimestamp(object.value.published_at, '$.published_at');
   if (!publishedAt.ok) return publishedAt;
 
+  let profileRef: ProfileReference | undefined;
+  if (allowProfileRef && object.value.profile_ref !== undefined) {
+    const result = validateProfileReference(object.value.profile_ref, '$.profile_ref');
+    if (!result.ok) return result;
+    profileRef = result.value;
+  }
+
+  if (profileRef !== undefined && protocols.value.some((protocol) => protocol.startsWith(LEGACY_PROFILE_URN_PREFIX))) {
+    return invalid(
+      '$.declared_protocols',
+      'profile_ref and the legacy profile URN are mutually exclusive profile sources',
+    );
+  }
+
   const descriptor: IdentityVersionDescriptor = {
     id: id.value as IdentityVersionID,
     participant_id: participant.value as ParticipantID,
@@ -396,7 +486,31 @@ export function validateIdentityVersionDescriptor(value: unknown): Result<DeepRe
     lineage: lineage.value,
     published_at: publishedAt.value,
   };
+  if (profileRef !== undefined) {
+    descriptor.profile_ref = profileRef;
+  }
   return { ok: true, value: deepFreeze(descriptor) };
+}
+
+/**
+ * Validates an untrusted value as an IdentityVersionDescriptor and returns an
+ * owned, deeply frozen copy. Rejects present-`undefined` properties (via strict
+ * JSON validation) and unknown fields at every level. Accepts the Rev 0.4.0
+ * optional `profile_ref` (§3.2.1).
+ *
+ * Deliberately does not enforce normative lineage semantics (cardinality,
+ * relation constraints, version-label grammar): those belong to later tasks.
+ */
+export function validateIdentityVersionDescriptor(value: unknown): Result<DeepReadonly<IdentityVersionDescriptor>> {
+  return validateIdentityVersionDescriptorWith(value, true);
+}
+
+/**
+ * Validates an IdentityVersionDescriptor with the strict Rev 0.3.3 boundary:
+ * `profile_ref` is an unknown field and is rejected, never ignored (§3.2.1).
+ */
+export function validateIdentityVersionDescriptorV1(value: unknown): Result<DeepReadonly<IdentityVersionDescriptor>> {
+  return validateIdentityVersionDescriptorWith(value, false);
 }
 
 /**

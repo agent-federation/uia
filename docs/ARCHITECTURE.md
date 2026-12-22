@@ -75,8 +75,8 @@ Status reflects the repository, not the plan. `Planned` means the file does not 
 | `core/ownership.ts`       | §3, §13  | Implemented | `DeepReadonly`, `deepCopy`, `deepFreeze`, strict JSON validation, unknown boundary |
 | `core/canonical.ts`       | §7.2     | Implemented | RFC 8785 JCS over the strict data model, SHA-256 composition           |
 | `core/sha256.ts`          | §7.2     | Implemented | Pure TypeScript SHA-256                                                |
-| `core/entities.ts`        | §3–§5    | Implemented | §3–§5 records with owned, deeply frozen constructors and strict boundary validation |
-| `core/hashing.ts`         | §7.1     | Implemented | Explicit 8-field descriptor projection, `urn:hash:sha256:…`, pinned known-answer test |
+| `core/entities.ts`        | §3–§5, §3.2.1 | Implemented | §3–§5 records with owned, deeply frozen constructors and strict boundary validation, including `profile_ref` |
+| `core/hashing.ts`         | §7.1, §7.3 | Implemented | Explicit Projection v1/v2 descriptor projection with selected version, `urn:hash:sha256:…`, pinned known-answer tests |
 | `core/version-scheme.ts`  | §3.2     | Implemented | `SEMVER_2` validation, `CONTENT_HASH`/`OPAQUE_TAG` non-empty rules, SemVer parsing and precedence |
 | `core/selector.ts`        | §3.2, §8.2 | Implemented | Versioned `uia-ref-selector@1` mechanism with compiled-selector provenance |
 | `core/credential.ts`      | §4, §10  | Implemented | Credential usage, revocation reasons, historical signature evaluation, subject-bound temporal trust |
@@ -118,16 +118,18 @@ Semantic failures — an invalid relation, an unsatisfied assurance predicate, a
 
 ### 4.2. Descriptor hashing
 
-> **Status:** implemented. `descriptorHashInput` and `descriptorHash` live in `hashing.ts`; the eight-field projection is pinned by a known-answer test.
+> **Status:** implemented. `descriptorProjection`, `descriptorHashInput` and `descriptorHash` live in `hashing.ts`; Projection v1 and Projection v2 are pinned by known-answer tests.
 
 ```text
 IdentityVersionDescriptor
-        │  exactly §7.1 fields:
-        │  id, participant_id, version_label, version_scheme,
-        │  declared_protocols, public_credentials, lineage, published_at
+        │  exactly the selected §7.1/§7.3 fields:
+        │  Projection v1 (profile_ref absent): id, participant_id, version_label,
+        │    version_scheme, declared_protocols, public_credentials, lineage,
+        │    published_at
+        │  Projection v2 (profile_ref present): v1 + profile_ref
         ▼
-descriptorHashInput                        ← explicit projection, never whole-object
-        │
+descriptorProjection                   ← { version: 'v1' | 'v2', input, hash }
+        │  (descriptorHashInput / descriptorHash expose input / digest)
         ▼
 canonicalize (RFC 8785 JCS)                ← throws CanonicalizationError
         │
@@ -140,6 +142,8 @@ sha256Hex (pure TS)
         ▼
 urn:hash:sha256:<64 hex>
 ```
+
+Selection is deterministic and has no fallback: a descriptor without `profile_ref` uses Projection v1, and a descriptor with `profile_ref` uses Projection v2. Callers bind a `DESCRIPTOR_HASH_CONFIRMED` check to the selected `version`; a digest from the other projection cannot confirm the descriptor. Projection v1 digests for descriptors without `profile_ref` remain byte-identical to Rev 0.3.3.
 
 Wrappers, envelopes, message signatures, ledger metadata, later assessments, revocations, and acceptance records are **outside** the projection: they must not change the hash.
 
@@ -237,7 +241,7 @@ A passing test suite does not establish production security or interoperability;
 
 ## 12. Status
 
-Implemented: primitives, error model, ownership, RFC 8785 canonicalization, SHA-256, the §3–§5 entity model and constructors, §5.2 structural lineage validation, the lineage graph with delayed parents and cycle detection, the §6 assessment mechanism, §7.1 descriptor hashing, version label validation, the `uia-ref-selector@1` mechanism, temporal contracts with four-outcome trust derivation, §8 conditional version binding with three-phase traversal and immediate merge closure, credential usage/revocation/historical evaluation (D-3/D-4), runtime lifecycle decomposition (D-1), Local Acceptance with explicit policy-driven lifecycle (D-2), the in-memory acceptance ledger, and property-based invariance with an independent immediate-closure oracle.
+Implemented: primitives, error model, ownership, RFC 8785 canonicalization, SHA-256, the §3–§5 entity model and constructors, §5.2 structural lineage validation, the lineage graph with delayed parents and cycle detection, the §6 assessment mechanism, §7.1/§7.3 descriptor hashing (Projection v1 and v2), version label validation, the `uia-ref-selector@1` mechanism, temporal contracts with four-outcome trust derivation, §8 conditional version binding with three-phase traversal and immediate merge closure, credential usage/revocation/historical evaluation (D-3/D-4), runtime lifecycle decomposition (D-1), Local Acceptance with explicit policy-driven lifecycle (D-2), the in-memory acceptance ledger, and property-based invariance with an independent immediate-closure oracle.
 
 Implemented at the boundary: the experimental reference adapter emits a `PARENT_UNRESOLVED` Assessment (T18-02A, §12 C-1); Core validates and admits that Assessment and owns the immutable registered representation. Retention and publication remain caller-managed and are OPEN (`T18-DEC-15` and the publication-ownership question).
 
