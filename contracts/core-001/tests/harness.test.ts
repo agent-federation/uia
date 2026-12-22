@@ -3,7 +3,7 @@
  *  - the pinned-engine enforcement (verifyEnginePin) fails closed and honours the
  *    UIA_ALLOW_UNPINNED_ENGINE escape hatch;
  *  - the source document identity (docs/CORE-001.md is the canonical, unmodified
- *    CORE-001 Rev 0.3.3 text — sha256 e3365c95..., canonical source with the profile_ref proposal);
+ *    CORE-001 Rev 0.3.3 text — sha256 f40876bb..., inherited from CORE-001.legacy.md);
  *  - the artifact rule end-to-end: a stale committed artifact makes `core001:check` fail.
  */
 import { execFile as execFileCb, spawnSync } from 'node:child_process';
@@ -36,7 +36,7 @@ test('identity: docs/CORE-001.md is the canonical CORE-001 Rev 0.3.3 source', as
   const digest = hash('sha256', await Bun.file(path.join(REPO_ROOT, 'docs', 'CORE-001.md')).bytes());
   // Inherited from CORE-001.legacy.md at the pinned engine commit; E1 records the same
   // digest in the artifact provenance table. If this changes, the contract changed.
-  expect(digest).toBe('cb47f4a98b1585da206eaf97272163df73612ade842d2c1d443a94ca029eea73');
+  expect(digest).toBe('f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1');
 });
 
 test('pin: a checkout whose HEAD differs from the lock is rejected', async () => {

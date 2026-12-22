@@ -1,0 +1,28 @@
+{
+  "id": "idv:proposal.example@1",
+  "participant_id": "participant:proposal.example",
+  "version_label": "1.0.0",
+  "version_scheme": "SEMVER_2",
+  "declared_protocols": ["mcp"],
+  "public_credentials": [
+    {
+      "credential_id": "cred:proposal.example:1",
+      "issuer_domain": "proposal.example",
+      "usage": ["AUTHENTICATION"],
+      "algorithm_family": "ed25519",
+      "public_key_canonical": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "not_before": 0
+    }
+  ],
+  "lineage": [],
+  "published_at": 0,
+  "profile_ref": {
+    "media_type": "application/json",
+    "canonicalization": "RFC8785-JCS",
+    "hash": {
+      "algorithm": "sha256",
+      "value": "cfa775de058fe8ed4d1849532353716035768f83f40aa04eb268db9e76459aee"
+    },
+    "uri": "https://proposal.example/.well-known/agent-federation/profile.json"
+  }
+}
