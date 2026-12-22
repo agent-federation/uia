@@ -3,7 +3,7 @@
  *  - the pinned-engine enforcement (verifyEnginePin) fails closed and honours the
  *    UIA_ALLOW_UNPINNED_ENGINE escape hatch;
  *  - the source document identity (docs/CORE-001.md is the canonical, unmodified
- *    CORE-001 Rev 0.3.3 text — sha256 f40876bb..., inherited from CORE-001.legacy.md);
+ *    CORE-001 Rev 0.4.0 text — sha256 f893c0af...);
  *  - the artifact rule end-to-end: a stale committed artifact makes `core001:check` fail.
  */
 import { execFile as execFileCb, spawnSync } from 'node:child_process';
@@ -32,11 +32,11 @@ const runHarness = (env: Record<string, string>, cwd = REPO_ROOT) =>
     env: { ...process.env, ...env },
   });
 
-test('identity: docs/CORE-001.md is the canonical CORE-001 Rev 0.3.3 source', async () => {
+test('identity: docs/CORE-001.md is the canonical CORE-001 Rev 0.4.0 source', async () => {
   const digest = hash('sha256', await Bun.file(path.join(REPO_ROOT, 'docs', 'CORE-001.md')).bytes());
-  // Inherited from CORE-001.legacy.md at the pinned engine commit; E1 records the same
-  // digest in the artifact provenance table. If this changes, the contract changed.
-  expect(digest).toBe('f40876bb3b3f38c068e4e094a715709836dafc587eae8434ecddba69df981db1');
+  // Canonical Rev 0.4.0 source; the artifact provenance table records the same digest.
+  // If this changes, the contract changed.
+  expect(digest).toBe('f893c0af35b4edf41ada7c076dc612c42aabd376d3955e9678e21c57c3375749');
 });
 
 test('pin: a checkout whose HEAD differs from the lock is rejected', async () => {

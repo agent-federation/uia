@@ -1,7 +1,7 @@
 {
   "name": "uia-core-001-refimpl",
   "version": "0.1.0",
-  "description": "Reference implementation of UIA-CORE-001 Rev 0.3.3 (identity, credentials, lineage, assessments, conditional version binding, local acceptance).",
+  "description": "Reference implementation of UIA-CORE-001 Rev 0.4.0 (identity, credentials, lineage, assessments, conditional version binding, local acceptance).",
   "type": "module",
   "main": "./build/index.js",
   "types": "./build/index.d.ts",

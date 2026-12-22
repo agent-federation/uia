@@ -1,9 +1,9 @@
-// Proposal-only known-answer test for Projection v2 (agent-federation/uia#95).
+// Known-answer test for Projection v2 (§7.3, UIA-CORE-001 Rev 0.4.0).
 //
 // The fixture pins a full IdentityVersionDescriptor with profile_ref, its v2
 // canonical bytes and SHA-256, and the v1 SHA-256 of the same descriptor with
-// the field removed. Nothing here is normative until #95 is decided; the test
-// exists so the projection split stays checkable and cannot silently drift.
+// the field removed. The test keeps the projection split checkable: a digest
+// from one projection must not confirm the other.
 
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
