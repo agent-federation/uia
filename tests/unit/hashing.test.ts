@@ -4,8 +4,9 @@ import {
   type CredentialDescriptor,
   type IdentityVersionDescriptor,
   type LineageLink,
+  type ProfileReferenceHash,
 } from '../../src/core/entities.js';
-import { descriptorHash, descriptorHashInput } from '../../src/core/hashing.js';
+import { descriptorHash, descriptorHashInput, descriptorProjection } from '../../src/core/hashing.js';
 import { CanonicalizationError } from '../../src/core/errors.js';
 import { credentialId, domainId, identityVersionId, participantId, timestamp } from '../../src/core/primitives.js';
 import type { DeepReadonly } from '../../src/core/ownership.js';
@@ -44,6 +45,24 @@ function descriptor(overrides: Partial<IdentityVersionDescriptor> = {}): Identit
     lineage: [lineageLink()],
     published_at: timestamp(BASE_TIME),
     ...overrides,
+  };
+}
+
+function profileRef(
+  overrides: {
+    readonly media_type?: 'application/json';
+    readonly canonicalization?: 'RFC8785-JCS';
+    readonly hash?: Partial<ProfileReferenceHash>;
+  } = {},
+): NonNullable<IdentityVersionDescriptor['profile_ref']> {
+  return {
+    media_type: overrides.media_type ?? 'application/json',
+    canonicalization: overrides.canonicalization ?? 'RFC8785-JCS',
+    hash: {
+      algorithm: 'sha256',
+      value: 'a'.repeat(64),
+      ...overrides.hash,
+    },
   };
 }
 
@@ -228,6 +247,78 @@ describe('descriptor hash stability', () => {
     } as unknown as DeepReadonly<IdentityVersionDescriptor>;
 
     expect(() => descriptorHashInput(bad)).toThrow(CanonicalizationError);
+  });
+});
+
+describe('projection selection and version (§7.3)', () => {
+  test('selects Projection v1 and exposes the version when profile_ref is absent', () => {
+    const d = validated();
+    const projection = descriptorProjection(d);
+
+    expect(projection.version).toBe('v1');
+    expect(projection.input).toEqual(descriptorHashInput(d));
+    expect(projection.hash).toBe(descriptorHash(d));
+    expect(Object.keys(asRecord(projection.input))).not.toContain('profile_ref');
+  });
+
+  test('selects Projection v2, includes profile_ref and exposes the version when present', () => {
+    const ref = profileRef();
+    const d = validated({ profile_ref: ref });
+    const projection = descriptorProjection(d);
+    const input = asRecord(projection.input);
+
+    expect(projection.version).toBe('v2');
+    expect(Object.keys(input).sort()).toEqual([
+      'declared_protocols',
+      'id',
+      'lineage',
+      'participant_id',
+      'profile_ref',
+      'public_credentials',
+      'published_at',
+      'version_label',
+      'version_scheme',
+    ]);
+    expect(input.profile_ref).toEqual({
+      media_type: 'application/json',
+      canonicalization: 'RFC8785-JCS',
+      hash: { algorithm: 'sha256', value: 'a'.repeat(64) },
+    });
+    expect(projection.input).toEqual(descriptorHashInput(d));
+    expect(projection.hash).toBe(descriptorHash(d));
+  });
+
+  test('the v2 digest differs from the v1 digest of the same descriptor without profile_ref', () => {
+    const withProfile = validated({ profile_ref: profileRef() });
+    const withoutProfile = validated();
+
+    expect(descriptorProjection(withProfile).version).toBe('v2');
+    expect(descriptorProjection(withoutProfile).version).toBe('v1');
+    expect(descriptorHash(withProfile)).not.toBe(descriptorHash(withoutProfile));
+  });
+
+  test('profile_ref hash changes alter the v2 digest', () => {
+    const baseline = descriptorHash(validated({ profile_ref: profileRef() }));
+    const changed = descriptorHash(
+      validated({
+        profile_ref: profileRef({ hash: { algorithm: 'sha256', value: 'b'.repeat(64) } }),
+      }),
+    );
+
+    expect(changed).not.toBe(baseline);
+  });
+
+  test('an invalid profile_ref is rejected rather than falling back to Projection v1', () => {
+    const raw = {
+      ...descriptor(),
+      profile_ref: {
+        ...profileRef(),
+        uri: 'https://domain-a/profile.json',
+      },
+    } as unknown as DeepReadonly<IdentityVersionDescriptor>;
+
+    expect(() => descriptorHash(raw)).toThrow(CanonicalizationError);
+    expect(() => descriptorHashInput(raw)).toThrow(CanonicalizationError);
   });
 });
 

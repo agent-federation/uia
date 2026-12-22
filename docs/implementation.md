@@ -96,8 +96,8 @@ Every module below exists and is exported through `src/core/index.ts` unless it 
 | `core/ownership.ts` | §3, §13 | `DeepReadonly`, `deepCopy`, `deepFreeze`, `validateUnknown`, strict `validateJsonValue` |
 | `core/canonical.ts` | §7.2 | RFC 8785 JCS over the strict data model, `canonicalSha256` |
 | `core/sha256.ts` | §7.2 | Pure-TypeScript SHA-256 (`sha256Bytes`, `sha256Hex`) |
-| `core/entities.ts` | §3–§5 | §3–§5 records and their boundary validators |
-| `core/hashing.ts` | §7.1 | Explicit eight-field descriptor projection, `urn:hash:sha256:…` |
+| `core/entities.ts` | §3–§5, §3.2.1 | §3–§5 records and their boundary validators, including `profile_ref` |
+| `core/hashing.ts` | §7.1, §7.3 | Explicit Projection v1/v2 descriptor projection with selected version, `urn:hash:sha256:…` |
 | `core/version-scheme.ts` | §3.2 | `SEMVER_2` validation, non-empty rules for the other schemes, SemVer parsing and precedence |
 | `core/selector.ts` | §3.2, §8.2 | Versioned `uia-ref-selector@1` selector mechanism with compiled-selector provenance |
 | `core/temporal.ts` | §10 | Temporal contracts and the four-outcome trust derivation |
@@ -148,7 +148,7 @@ graph TD
 
 ### 1.5 Public API boundaries
 
-- `src/index.ts` exports `UIA_CORE_001_REVISION = '0.3.3'` and `export * from './core/index.js'`.
+- `src/index.ts` exports `UIA_CORE_001_REVISION = '0.4.0'` and `export * from './core/index.js'`.
 - `src/core/index.ts` re-exports modules through explicit `export *` and named `export` statements. Exported names are typed; no `any` and no unvalidated `unknown` appears in a public record type.
 - Module-private brands are **not** exported: `APPLICABLE_ASSESSMENTS_BRAND`, `COMPILED_SELECTOR_BRAND`, `RUNTIME_REGISTRY_BRAND`, `RUNTIME_EVENT_BRAND`, `ACCEPTANCE_LEDGER_BRAND`.
 - `ApplicableAssessments` and `CompiledSelector` are exported as types only; their runtime constructors are `assessEdge` and `compileSelector`.
@@ -356,6 +356,17 @@ type CredentialUsage = 'AUTHENTICATION' | 'SIGNING' | 'ENCRYPTION';
 type LineageRelationType = 'CONTINUATION' | 'FORKED_FROM' | 'MERGED_FROM';
 type ParticipantKind = 'HUMAN' | 'AGENT' | 'SERVICE' | 'EXTERNAL_SYSTEM';
 
+interface ProfileReferenceHash {
+  algorithm: 'sha256';
+  value: string;
+}
+
+interface ProfileReference {
+  media_type: 'application/json';
+  canonicalization: 'RFC8785-JCS';
+  hash: ProfileReferenceHash;
+}
+
 interface ParticipantRecord {
   id: ParticipantID;
   kind: ParticipantKind;
@@ -372,6 +383,7 @@ interface IdentityVersionDescriptor {
   public_credentials: CredentialDescriptor[];
   lineage: LineageLink[];
   published_at: Timestamp;
+  profile_ref?: ProfileReference;
 }
 
 interface RuntimeInstanceDescriptor {
@@ -407,6 +419,7 @@ const VERSION_SCHEMES: readonly VersionScheme[];
 
 ```ts
 function validateIdentityVersionDescriptor(value: unknown): Result<DeepReadonly<IdentityVersionDescriptor>>;
+function validateIdentityVersionDescriptorV1(value: unknown): Result<DeepReadonly<IdentityVersionDescriptor>>;
 function validateParticipantRecord(value: unknown): Result<DeepReadonly<ParticipantRecord>>;
 function validateCredentialDescriptor(value: unknown): Result<DeepReadonly<CredentialDescriptor>>;
 function validateLineageLink(value: unknown): Result<DeepReadonly<LineageLink>>;
@@ -421,10 +434,12 @@ function validateRuntimeInstanceDescriptor(value: unknown): Result<DeepReadonly<
 - `validateIdentityVersionDescriptor` accepts a descriptor whose parents are not registered. Delayed-parent handling belongs to the graph.
 - `credential.usage` is an array of known enum values; duplicates are preserved.
 - `VersionScheme` values are validated here; label grammar is not.
+- Optional `profile_ref` (§3.2.1) accepts exactly `media_type: 'application/json'`, `canonicalization: 'RFC8785-JCS'` and `hash: { algorithm: 'sha256', value }` with a 64-character lowercase hex `value`. Unknown fields at every level are rejected, including `uri`; present-`undefined` fields fail strict JSON. A descriptor carrying both `profile_ref` and the legacy `urn:agent-federation:profile:sha256:` protocol is rejected.
+- `validateIdentityVersionDescriptorV1` keeps the explicit Rev 0.3.3 boundary: `profile_ref` is an unknown field and is rejected, never silently ignored. The default validator implements Rev 0.4.0.
 
 **Failure modes:** `E_JSON_VALUE_INVALID` and `E_UNKNOWN_BOUNDARY_REJECTED`.
 
-**Normative source:** §3.1, §3.2, §3.3, §4.2, §5.1.
+**Normative source:** §3.1, §3.2, §3.2.1, §3.3, §4.2, §5.1.
 
 ### 2.5 `core/canonical.ts`
 
@@ -461,25 +476,34 @@ function sha256Hex(input: Uint8Array): string;         // 64 lowercase hex chara
 
 ### 2.7 `core/hashing.ts`
 
-**Responsibility:** the explicit §7.1 descriptor projection and `urn:hash` identifier.
+**Responsibility:** the explicit §7.1/§7.3 descriptor projection, selected projection version and `urn:hash` identifier.
 
 ```ts
+type DescriptorProjectionVersion = 'v1' | 'v2';
+interface DescriptorProjection {
+  readonly version: DescriptorProjectionVersion;
+  readonly input: JsonValue;
+  readonly hash: `urn:hash:sha256:${string}`;
+}
+function descriptorProjection(descriptor: DeepReadonly<IdentityVersionDescriptor>): DescriptorProjection;
 function descriptorHashInput(descriptor: DeepReadonly<IdentityVersionDescriptor>): JsonValue;
 function descriptorHash(descriptor: DeepReadonly<IdentityVersionDescriptor>): `urn:hash:sha256:${string}`;
 ```
 
 **Semantics**
 
-- `descriptorHashInput` re-validates the descriptor and throws `CanonicalizationError` if it is invalid.
-- The projection is field-by-field and contains exactly: `id`, `participant_id`, `version_label`, `version_scheme`, `declared_protocols`, `public_credentials`, `lineage`, `published_at`.
-- Nested credentials and lineage links are projected through their own declared field lists, so an unknown nested property cannot silently enter the hash. Unknown properties are rejected earlier at the descriptor boundary.
+- All three functions re-validate the descriptor and throw `CanonicalizationError` if it is invalid.
+- Projection selection is deterministic and has no fallback: a descriptor without `profile_ref` selects Projection v1, and a descriptor with `profile_ref` selects Projection v2. `descriptorProjection` exposes the selected `version` alongside `input` and `hash`, so callers can bind a `DESCRIPTOR_HASH_CONFIRMED` check to the projection that computed the digest.
+- Projection v1 is field-by-field and contains exactly: `id`, `participant_id`, `version_label`, `version_scheme`, `declared_protocols`, `public_credentials`, `lineage`, `published_at`. Projection v2 adds `profile_ref` (with its own declared nested fields, including `hash`). Projection v1 digests stay byte-identical for descriptors without `profile_ref`.
+- Nested credentials, lineage links and the profile reference are projected through their own declared field lists, so an unknown nested property cannot silently enter the hash. Unknown properties are rejected earlier at the descriptor boundary.
 - Wrappers, envelopes, message signatures, delivery metadata, ledger metadata, later lifecycle events, later assessments, revocations and acceptance records are outside the projection and cannot change the hash.
 - `descriptorHash` returns `urn:hash:sha256:<64 lowercase hex>`.
 - It **computes** the digest only. It does not compare the digest with a claimed value and does not produce `DESCRIPTOR_HASH_CONFIRMED`. §7.2 steps 3–4 (compare, refuse on a byte mismatch) are the caller's responsibility until `T18-DEC-05` decides the boundary; Task 17 records N-084 as NOT COVERED. Recorded as A-15 (§6.2).
+- `descriptorHash` and `descriptorHashInput` are version-blind by themselves; a caller binding `DESCRIPTOR_HASH_CONFIRMED` must carry `descriptorProjection().version` alongside the digest.
 
 **Failure modes:** throws `CanonicalizationError`.
 
-**Normative source:** §7.1, §7.2. Nested projection by declared field list is `ID-T04`.
+**Normative source:** §7.1, §7.2, §7.3. Nested projection by declared field list is `ID-T04`.
 
 ### 2.8 `core/version-scheme.ts`
 
@@ -1671,7 +1695,7 @@ These are **not** C-2 conformance assertions, and they are not C-1 evidence eith
 
 ### 4.11 Hashing tests
 
-`tests/unit/hashing.test.ts` asserts the exact eight-field projection key set, rejection of present-`undefined` optionals, stability across construction key order, independence from wrappers/signatures/ledger metadata/assessments/revocations/acceptance, sensitivity to every hashed field, and the `urn:hash:sha256:<64 hex>` shape. `tests/unit/canonical.test.ts` and `tests/unit/sha256.test.ts` cover RFC 8785 vectors, strict rejections and the digest cross-check.
+`tests/unit/hashing.test.ts` asserts the exact eight-field Projection v1 key set, rejection of present-`undefined` optionals, stability across construction key order, independence from wrappers/signatures/ledger metadata/assessments/revocations/acceptance, sensitivity to every hashed field, and the `urn:hash:sha256:<64 hex>` shape. It also asserts Projection v1/v2 selection, the exposed version, inclusion of `profile_ref` in Projection v2 and no fallback for invalid `profile_ref`. `tests/unit/projection-v2.test.ts` adopts the spec fixture as a known-answer test for v2 canonical bytes and SHA-256, pins the contrasting v1 digest, and rejects a v1 digest presented for a v2 descriptor. Fixture correction: the #98 committed fixture still carried the proposal-era `uri` field and pinned v2 SHA-256 `0a14638d…`; it was corrected to the normative no-`uri` shape and re-pinned to `40d7d276…` (v2 canonical bytes in `expected.json`), while `v1_sha256` `d01b41fc…` is unchanged. `tests/unit/entities.test.ts` covers strict `profile_ref` validation, including rejection of `uri`, malformed values and the legacy media type/canonicalization/algorithm alternatives. `tests/unit/canonical.test.ts` and `tests/unit/sha256.test.ts` cover RFC 8785 vectors, strict rejections and the digest cross-check.
 
 ### 4.12 Experimental tests — excluded from conformance
 
@@ -1972,8 +1996,8 @@ Value exports (types are omitted here; see §2):
 | `ownership` | `deepCopy`, `deepFreeze`, `validateUnknown`, `validateJsonValue` |
 | `canonical` | `canonicalize`, `canonicalSha256` |
 | `sha256` | `sha256Bytes`, `sha256Hex` |
-| `entities` | `VERSION_SCHEMES`, five validators |
-| `hashing` | `descriptorHashInput`, `descriptorHash` |
+| `entities` | `VERSION_SCHEMES`, six validators |
+| `hashing` | `descriptorProjection`, `descriptorHashInput`, `descriptorHash` |
 | `version-scheme` | `isVersionScheme`, `validateVersionLabel`, `parseSemVer`, `compareSemVer`, `incrementDecimal` |
 | `selector` | `SELECTOR_MECHANISM_VERSION`, `InvalidCompiledSelectorError`, `compileSelector`, `selectorMatches` |
 | `temporal` | `trustOutcome` |

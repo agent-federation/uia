@@ -22,7 +22,6 @@
     "hash": {
       "algorithm": "sha256",
       "value": "cfa775de058fe8ed4d1849532353716035768f83f40aa04eb268db9e76459aee"
-    },
-    "uri": "https://proposal.example/.well-known/agent-federation/profile.json"
+    }
   }
 }

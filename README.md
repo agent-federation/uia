@@ -101,7 +101,7 @@ Implemented so far:
 - Explicit separation of normative protocol errors (`ERR_INVALID_RELATION`, `ERR_NO_TRAVERSAL_PATH`, …) from implementation/mechanism errors.
 - RFC 8785 JSON Canonicalization Scheme over a strict data model.
 - Pure TypeScript SHA-256, with no runtime crypto dependency.
-- IdentityVersion descriptor types with structural validation: required fields and enum values, strict JSON, unknown-field rejection, and an owned, deep-frozen copy.
+- IdentityVersion descriptor types with structural validation: required fields and enum values, strict JSON, unknown-field rejection (including `uri` in `profile_ref`), closed `profile_ref` vocabulary, and an owned, deep-frozen copy.
 - Entity constructors for §3–§5 — Participant, IdentityVersion, RuntimeInstance, Credential and Lineage records — all owned and deeply frozen.
 - Structural lineage validation (§5.2): per-relation cardinality, distinct merge parents, the `CONTINUATION` same-participant constraint, and self-parent rejection, covered by the A-1…A-5 conformance cases.
 - Lineage graph construction: preserved declarations, delayed-parent resolution with `unresolvedParents`, and deterministic strongly connected component cycle detection (graph-level C-1/C-2 facts; an Assessment recording `PARENT_UNRESOLVED` is emitted by the experimental reference adapter, while an Assessment recording `CYCLE_DETECTED` remains BLOCKED with C-2).
@@ -112,7 +112,7 @@ Implemented so far:
 - RuntimeInstance registry with a minimal `FAILURE` lifecycle event; event recording leaves descriptors, lifecycle state and credential observations unchanged (D-1).
 - Immutable Local Acceptance records, explicit policy-driven lifecycle transitions and contextual applicability, plus a copy-on-write acceptance ledger (D-2).
 - Property-based invariance for storage, lineage and assessment arrival order, plus an independent brute-force oracle for the immediate-closure contract on bounded DAGs.
-- Descriptor hashing over the explicit §7.1 projection, pinned by a known-answer test.
+- Descriptor hashing over the explicit §7.1/§7.3 Projection v1/v2, including strict `profile_ref` validation and the selected projection version, pinned by known-answer tests.
 - Version label validation: strict SemVer 2.0.0 for `SEMVER_2`, non-empty labels for `CONTENT_HASH` and `OPAQUE_TAG` (no format or ordering inferred).
 - The versioned `uia-ref-selector@1` mechanism — exact match, wildcard, comparators, `&&` composition — with factory-provenance checks on compiled selectors.
 
