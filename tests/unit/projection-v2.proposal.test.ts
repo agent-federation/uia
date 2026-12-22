@@ -25,7 +25,8 @@ const expected = JSON.parse(readFileSync(path.join(DIR, 'expected.json'), 'utf8'
 };
 
 function v1Projection(): JsonValue {
-  const { profile_ref: _profileRef, ...withoutProfile } = descriptor;
+  const withoutProfile: Record<string, JsonValue> = { ...descriptor };
+  delete withoutProfile.profile_ref;
   return descriptorHashInput(withoutProfile as never);
 }
 
