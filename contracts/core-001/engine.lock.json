@@ -1,7 +1,7 @@
 {
   "schema": "uia-engine-lock/0.1",
   "repository": "agent-federation/contract-builder",
-  "commit": "d44f585481bdbfcea9852d45f1b7eacb05baf750",
+  "commit": "3b808da7f6107b7b67917b00fb60dd4447166ced",
   "version": "0.1.0",
   "checkout": "../../contract-builder"
 }
