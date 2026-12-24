@@ -306,7 +306,7 @@ when **all** of the following accompany it:
    - the delegated DID (`did:web:<park>:agents:<name>`);
    - the park's `participant_id`, `identity_version_id` and `uia_descriptor_ref`;
    - the worker's `participant_id`, `identity_version_id` and `uia_descriptor_ref`;
-   - the worker's canonical key pair (`algorithm_family: "ed25519"`, `public_key_canonical`).
+   - the worker's canonical public key parameters (`algorithm_family: "ed25519"`, `public_key_canonical`).
    The signature MUST verify under the park credential with `usage` including `SIGNING` using the
    injectable `SignatureVerifier`; the signature envelope format and hosting of the statement are
    unresolved (Open Question 4). The worker key in the statement MUST equal both the worker's matched
@@ -552,7 +552,7 @@ Canonical form is unpadded base64url of the raw 32-byte key; `algorithm_family` 
 |---|---|---|
 | `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a` (RFC 8037 example key) | `11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo` | `z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw` |
 | `0000000000000000000000000000000000000000000000000000000000000000` | `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA` | `z6MkeTG3bFFSLYVU7VqhgZxqr6YzpaGrQtFMh1uvqGy1vDnP` |
-| `0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f` | `AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA` | `z6MkeXCES4onVW4up9Qgz1KRnZsKmGufcaZxF6Zpv2w5QwUK` |
+| `0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20` | `AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA` | `z6MkeXCES4onVW4up9Qgz1KRnZsKmGufcaZxF6Zpv2w5QwUK` |
 
 Both supported encodings for the same key MUST produce the same `public_key_canonical`:
 `{"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}` and
