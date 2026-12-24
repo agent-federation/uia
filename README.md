@@ -201,6 +201,7 @@ Runtime dependencies: none.
 | `docs/CORE-001.md`                                                                      | Which semantic and technical contracts are implemented?                                 |
 | `docs/ARCHITECTURE.md`                                                                  | How is the implementation structured, and where are its boundaries?                     |
 | `docs/THREAT-MODEL.md`                                                                  | What do we protect, from whom, and what remains unmitigated?                            |
+| [`docs/DID-WEB-BINDING.md`](docs/DID-WEB-BINDING.md)                                    | How does a `did:web` document map onto UIA identity without becoming one?               |
 | `docs/ROADMAP.md`                                                                       | In what order do the protocol and the implementation develop?                           |
 | `docs/audits/`                                                                          | What was audited at which commit, what was found, and how is each gap dispositioned?    |
 | [Implementation plan](docs/superpowers/plans/2026-10-30-uia-core-001-implementation.md) | Which implementation tasks were planned, and which PR closed each (historical tracker)? |

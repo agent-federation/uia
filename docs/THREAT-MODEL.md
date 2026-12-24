@@ -50,6 +50,7 @@ An attacker may:
 - produce assessments, with or without being trusted by the victim domain;
 - replay, reorder, delay, or withhold messages (CORE-002 territory);
 - operate a domain that makes self-serving acceptance decisions;
+- operate or compromise DNS/TLS for a domain that publishes a `did:web` document, and serve, mutate or replay that document (interop adapter, T-20);
 - craft pathological graphs, deeply nested JSON, or oversized payloads;
 - be an integrator who misuses the library: treats acceptance as permission, casts with `any`, or skips validation.
 
@@ -149,6 +150,12 @@ An attacker is **not** assumed to:
 *Mitigation:* compiled selectors carry a module-private symbol brand for nominal typing and are registered in a module-private `WeakSet` only after construction and deep freezing; `selectorMatches` accepts a selector by identity in that set, not by property lookup, so inherited brands and Proxies are rejected. Invalid input raises `InvalidCompiledSelectorError` and is never treated as a wildcard.
 *Status:* implemented and regression-tested (inheritance, field overrides, Proxy with traps, spread copy, plain forgery). Residual risk: the check is in-process only; it prevents misuse, not a compromised host.
 
+### F. Interop adapters
+
+**T-20 `did:web` document substitution, DNS/TLS compromise, and replay.** An attacker or a compromised domain serves a forged or rewritten `did:web` document, profile, or binding, or replays an older DID document or binding after key rotation. The DID document is mutable by design and is not an immutable trust root.
+*Mitigation:* the `did:web` binding profile ([`DID-WEB-BINDING.md`](./DID-WEB-BINDING.md)) pins the canonical DID-document digest to an immutable UIA `IdentityVersionDescriptor` hash (`uia_descriptor_ref`, §7.1/§7.3), matches every authentication key exactly against an `AUTHENTICATION` `CredentialDescriptor` (`algorithm_family` + `public_key_canonical`, with pinned Ed25519 JWK/multibase conversions), requires `AgentFederationProfile` (and optional `AgentFederationIdentity`) service entries to match derived `home_domain` URLs, requires profile bytes to match the descriptor's `profile_ref`/legacy hash, rejects a document change without a new UIA version (`did_version_mismatch`), and rejects replay or superseded states through a persistent local high-water mark (`did_rollback`). The profile states that DNS/TLS compromise on first contact cannot be detected by the binding; detection requires a descriptor hash or accepted state obtained through an independent trusted channel. Compromised keys are handled by UIA revocation, not by the DID document.
+*Status:* **specified in [`DID-WEB-BINDING.md`](./DID-WEB-BINDING.md); no resolver is implemented in this repository.** Residual risks: first-contact DNS/TLS compromise, trustworthiness of the binding declaration's placement (Open Question 1), and high-water-mark state loss/scope (Open Question 7). The binding never admits a participant or grants authority; admission remains local policy and `.github#77` (R-10).
+
 ## 5. Security assumptions
 
 The model holds only if these are true:
@@ -175,6 +182,7 @@ The model holds only if these are true:
 | R-7 | No key management, rotation procedure, or crypto profile              | Infrastructure / security profile                          |
 | R-8 | No independent implementation has validated interoperability          | Second implementation and cross-checks                     |
 | R-9 | No formal security review, fuzzing, or penetration test                | Before any production claim                                |
+| R-10 | `did:web` binding: first-contact DNS/TLS compromise, binding-declaration placement, high-water-mark state loss (T-20) | [`DID-WEB-BINDING.md`](./DID-WEB-BINDING.md); future resolver and deployment policy |
 
 ## 7. What this document does not claim
 
@@ -182,6 +190,7 @@ The model holds only if these are true:
 - It does not cover CORE-002/003/004 threats.
 - It does not rate risks numerically; no threat here is "accepted" by default.
 - It does not replace a production security profile, which does not exist yet.
+- It does not cover a `did:web` adapter implementation; T-20 references a profile specification, not an implementation or proof.
 
 ## 8. How to attack this document
 
