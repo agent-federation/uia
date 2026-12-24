@@ -151,6 +151,36 @@ Repository layout:
 | `contracts/core-001/` | CORE-001 contract project: manifest, inputs, fixtures, tests, harness — see its [README](contracts/core-001/README.md) |
 | `profiles/core001/`   | The consumer-owned `core001` rendering/validation profile                                                              |
 
+## Using a pinned checkout as a dependency
+
+A pinned checkout of this repository is a dependency, not a test target. A
+consumer runs only the surface it imports (`src/index.ts`, or the built
+`build/index.js`); this repository's own suite (`Format, lint, typecheck, test,
+build` in `.github/workflows/ci.yml`) remains UIA's gate. Consumer test commands
+should stay scoped to the consumer's own test files rather than running a bare
+suite over a working directory that contains this checkout.
+
+The checkout itself carries the #92 guarantees that make that safe:
+
+- **Dependency suites are excluded from test discovery.** `.gitignore` ignores
+  `**/node_modules/**/*.test.ts`, so test files shipped under a dependency's
+  `node_modules` inside the pinned checkout are not collected when a consumer
+  runs its runner from a parent directory. Every test under this repository's
+  `tests/` is still part of UIA's own suite.
+- **The exported library builds without an install.** `src/` imports only
+  repository-relative modules and Node built-ins, and `tsconfig.build.json`
+  compiles with `types: []` (no ambient Bun or Node types). Running
+  `bunx tsc -p tsconfig.build.json` (or `bun run build`) in the checkout
+  succeeds with no `node_modules` present.
+
+The local regression is `tests/unit/consumer-contract.test.ts`: it spawns the
+real `bun test` from a temporary consumer workspace containing a nested pinned
+checkout and a failing dependency spec under `node_modules`, checks that the
+consumer imports `src/index.ts` without collecting that dependency spec, pins
+the `.gitignore` glob, and compiles `src/` in a directory with no install. A
+full cross-repository harness that runs the gateway's suite from this
+repository is out of scope; this local regression is the closest check.
+
 ## CORE-001 contract project
 
 The contract project builds `contracts/core-001/output/CORE-001.draft.md` from
