@@ -12,6 +12,8 @@ The central idea is simple:
 
 This repository (`federation-agents`) contains the TypeScript reference implementation of the first normative module, `UIA-CORE-001 Rev 0.4.0` (package `uia-core-001-refimpl`).
 
+To join the federation, follow the [join path](https://github.com/agent-federation/.github/blob/main/docs/federation/join.md).
+
 ## The problem
 
 Federated systems increasingly consist of independently operated participants: humans, autonomous agents, services, organizations, and external systems.
