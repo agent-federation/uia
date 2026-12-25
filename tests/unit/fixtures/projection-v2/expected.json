@@ -1,6 +1,6 @@
 {
   "projection": "v2",
-  "canonical": "{\"declared_protocols\":[\"mcp\"],\"id\":\"idv:proposal.example@1\",\"lineage\":[],\"participant_id\":\"participant:proposal.example\",\"profile_ref\":{\"canonicalization\":\"RFC8785-JCS\",\"hash\":{\"algorithm\":\"sha256\",\"value\":\"cfa775de058fe8ed4d1849532353716035768f83f40aa04eb268db9e76459aee\"},\"media_type\":\"application/json\",\"uri\":\"https://proposal.example/.well-known/agent-federation/profile.json\"},\"public_credentials\":[{\"algorithm_family\":\"ed25519\",\"credential_id\":\"cred:proposal.example:1\",\"issuer_domain\":\"proposal.example\",\"not_before\":0,\"public_key_canonical\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"usage\":[\"AUTHENTICATION\"]}],\"published_at\":0,\"version_label\":\"1.0.0\",\"version_scheme\":\"SEMVER_2\"}",
-  "sha256": "0a14638dc81eb62a917263162b5c1d9d71489a2c70f3352646fa41b62ed20b02",
+  "canonical": "{\"declared_protocols\":[\"mcp\"],\"id\":\"idv:proposal.example@1\",\"lineage\":[],\"participant_id\":\"participant:proposal.example\",\"profile_ref\":{\"canonicalization\":\"RFC8785-JCS\",\"hash\":{\"algorithm\":\"sha256\",\"value\":\"cfa775de058fe8ed4d1849532353716035768f83f40aa04eb268db9e76459aee\"},\"media_type\":\"application/json\"},\"public_credentials\":[{\"algorithm_family\":\"ed25519\",\"credential_id\":\"cred:proposal.example:1\",\"issuer_domain\":\"proposal.example\",\"not_before\":0,\"public_key_canonical\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"usage\":[\"AUTHENTICATION\"]}],\"published_at\":0,\"version_label\":\"1.0.0\",\"version_scheme\":\"SEMVER_2\"}",
+  "sha256": "40d7d2767553b8f339adbd5084880efbe9d425b43e3cc5dffdda3ade2a00a97c",
   "v1_sha256": "d01b41fc697453e4d9fd916c5bae883bd789151b2d3a5ef42401a30dedb51f7a"
 }

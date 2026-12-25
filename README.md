@@ -103,7 +103,7 @@ Implemented so far:
 - Explicit separation of normative protocol errors (`ERR_INVALID_RELATION`, `ERR_NO_TRAVERSAL_PATH`, …) from implementation/mechanism errors.
 - RFC 8785 JSON Canonicalization Scheme over a strict data model.
 - Pure TypeScript SHA-256, with no runtime crypto dependency.
-- IdentityVersion descriptor types with structural validation: required fields and enum values, strict JSON, unknown-field rejection, and an owned, deep-frozen copy.
+- IdentityVersion descriptor types with structural validation: required fields and enum values, strict JSON, unknown-field rejection (including `uri` in `profile_ref`), closed `profile_ref` vocabulary, and an owned, deep-frozen copy.
 - Entity constructors for §3–§5 — Participant, IdentityVersion, RuntimeInstance, Credential and Lineage records — all owned and deeply frozen.
 - Structural lineage validation (§5.2): per-relation cardinality, distinct merge parents, the `CONTINUATION` same-participant constraint, and self-parent rejection, covered by the A-1…A-5 conformance cases.
 - Lineage graph construction: preserved declarations, delayed-parent resolution with `unresolvedParents`, and deterministic strongly connected component cycle detection (graph-level C-1/C-2 facts; an Assessment recording `PARENT_UNRESOLVED` is emitted by the experimental reference adapter, while an Assessment recording `CYCLE_DETECTED` remains BLOCKED with C-2).
@@ -114,7 +114,7 @@ Implemented so far:
 - RuntimeInstance registry with a minimal `FAILURE` lifecycle event; event recording leaves descriptors, lifecycle state and credential observations unchanged (D-1).
 - Immutable Local Acceptance records, explicit policy-driven lifecycle transitions and contextual applicability, plus a copy-on-write acceptance ledger (D-2).
 - Property-based invariance for storage, lineage and assessment arrival order, plus an independent brute-force oracle for the immediate-closure contract on bounded DAGs.
-- Descriptor hashing over the explicit §7.1 projection, pinned by a known-answer test.
+- Descriptor hashing over the explicit §7.1/§7.3 Projection v1/v2, including strict `profile_ref` validation and the selected projection version, pinned by known-answer tests.
 - Version label validation: strict SemVer 2.0.0 for `SEMVER_2`, non-empty labels for `CONTENT_HASH` and `OPAQUE_TAG` (no format or ordering inferred).
 - The versioned `uia-ref-selector@1` mechanism — exact match, wildcard, comparators, `&&` composition — with factory-provenance checks on compiled selectors.
 
@@ -152,6 +152,36 @@ Repository layout:
 | `STATUS.md`           | Current stage, conformance status, readiness and open decisions                                                        |
 | `contracts/core-001/` | CORE-001 contract project: manifest, inputs, fixtures, tests, harness — see its [README](contracts/core-001/README.md) |
 | `profiles/core001/`   | The consumer-owned `core001` rendering/validation profile                                                              |
+
+## Using a pinned checkout as a dependency
+
+A pinned checkout of this repository is a dependency, not a test target. A
+consumer runs only the surface it imports (`src/index.ts`, or the built
+`build/index.js`); this repository's own suite (`Format, lint, typecheck, test,
+build` in `.github/workflows/ci.yml`) remains UIA's gate. Consumer test commands
+should stay scoped to the consumer's own test files rather than running a bare
+suite over a working directory that contains this checkout.
+
+The checkout itself carries the #92 guarantees that make that safe:
+
+- **Dependency suites are excluded from test discovery.** `.gitignore` ignores
+  `**/node_modules/**/*.test.ts`, so test files shipped under a dependency's
+  `node_modules` inside the pinned checkout are not collected when a consumer
+  runs its runner from a parent directory. Every test under this repository's
+  `tests/` is still part of UIA's own suite.
+- **The exported library builds without an install.** `src/` imports only
+  repository-relative modules and Node built-ins, and `tsconfig.build.json`
+  compiles with `types: []` (no ambient Bun or Node types). Running
+  `bunx tsc -p tsconfig.build.json` (or `bun run build`) in the checkout
+  succeeds with no `node_modules` present.
+
+The local regression is `tests/unit/consumer-contract.test.ts`: it spawns the
+real `bun test` from a temporary consumer workspace containing a nested pinned
+checkout and a failing dependency spec under `node_modules`, checks that the
+consumer imports `src/index.ts` without collecting that dependency spec, pins
+the `.gitignore` glob, and compiles `src/` in a directory with no install. A
+full cross-repository harness that runs the gateway's suite from this
+repository is out of scope; this local regression is the closest check.
 
 ## CORE-001 contract project
 
@@ -203,6 +233,7 @@ Runtime dependencies: none.
 | `docs/CORE-001.md`                                                                      | Which semantic and technical contracts are implemented?                                 |
 | `docs/ARCHITECTURE.md`                                                                  | How is the implementation structured, and where are its boundaries?                     |
 | `docs/THREAT-MODEL.md`                                                                  | What do we protect, from whom, and what remains unmitigated?                            |
+| [`docs/DID-WEB-BINDING.md`](docs/DID-WEB-BINDING.md)                                    | How does a `did:web` document map onto UIA identity without becoming one?               |
 | `docs/ROADMAP.md`                                                                       | In what order do the protocol and the implementation develop?                           |
 | `docs/audits/`                                                                          | What was audited at which commit, what was found, and how is each gap dispositioned?    |
 | [Implementation plan](docs/superpowers/plans/2026-10-30-uia-core-001-implementation.md) | Which implementation tasks were planned, and which PR closed each (historical tracker)? |
